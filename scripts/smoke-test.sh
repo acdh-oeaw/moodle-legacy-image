@@ -110,6 +110,7 @@ for scheme in http https; do
 done
 
 redirect_response=$(curl --silent --show-error --max-time 5 \
+    --header 'Host: teach.dariah.eu' --header 'X-Forwarded-Proto: https' \
     --dump-header - --output /dev/null "http://$http/login")
 redirect_status=$(sed -n '1s/^[^ ]* \([0-9][0-9][0-9]\).*/\1/p' <<<"$redirect_response")
 redirect_location=$(sed -n 's/^[Ll]ocation: //p' <<<"$redirect_response" | tr -d '\r')
