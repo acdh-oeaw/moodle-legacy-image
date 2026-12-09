@@ -65,7 +65,8 @@ ENV PATH="/opt/bitnami/php/bin:${PATH}" \
     APACHE_LOCK_DIR=/tmp/moodle-apache/lock \
     APACHE_LOG_DIR=/tmp/moodle-apache/log \
     APACHE_HTTP_PORT_NUMBER=8080 \
-    APACHE_HTTPS_PORT_NUMBER=8443
+    APACHE_HTTPS_PORT_NUMBER=8443 \
+    APACHE_PUBLIC_SERVER_NAME=localhost
 
 RUN a2enmod ssl rewrite \
     && a2dissite 000-default \
@@ -79,9 +80,12 @@ PORTS
 RUN <<'APACHE'
 set -eu
 cat > /etc/apache2/sites-available/moodle-container.conf <<'HTTPD'
-ServerName localhost
+ServerName ${APACHE_PUBLIC_SERVER_NAME}
+UseCanonicalName On
+UseCanonicalPhysicalPort Off
 
 <VirtualHost *:${APACHE_HTTP_PORT_NUMBER}>
+    ServerName ${APACHE_PUBLIC_SERVER_NAME}
     DocumentRoot /bitnami/moodle
     DirectoryIndex index.php index.html
     ErrorLog /dev/stderr
@@ -98,6 +102,7 @@ ServerName localhost
 </VirtualHost>
 
 <VirtualHost *:${APACHE_HTTPS_PORT_NUMBER}>
+    ServerName ${APACHE_PUBLIC_SERVER_NAME}
     DocumentRoot /bitnami/moodle
     DirectoryIndex index.php index.html
     ErrorLog /dev/stderr

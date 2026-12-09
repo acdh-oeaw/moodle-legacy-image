@@ -78,6 +78,7 @@ PHP_VERSION
 '
 
 container=$(docker create --user 1001:0 "${moodle_mount[@]}" "${data_mount[@]}" \
+    --env APACHE_PUBLIC_SERVER_NAME=https://teach.dariah.eu:443 \
     -p 127.0.0.1::8080 -p 127.0.0.1::8443 \
     --entrypoint /opt/bitnami/scripts/moodle/entrypoint.sh "$image" /opt/bitnami/scripts/moodle/run.sh)
 docker start "$container" >/dev/null
@@ -107,6 +108,17 @@ for scheme in http https; do
         and (.extensions.sodium | type == "boolean")
         and (.extensions.tidy | type == "boolean")' <<<"$response" >/dev/null
 done
+
+redirect_response=$(curl --silent --show-error --max-time 5 \
+    --dump-header - --output /dev/null "http://$http/login")
+redirect_status=$(sed -n '1s/^[^ ]* \([0-9][0-9][0-9]\).*/\1/p' <<<"$redirect_response")
+redirect_location=$(sed -n 's/^[Ll]ocation: //p' <<<"$redirect_response" | tr -d '\r')
+if [[ "$redirect_status" != 301 || "$redirect_location" != https://teach.dariah.eu/login/ ]]; then
+    printf 'Unexpected /login redirect: HTTP %s, Location: %s\n' \
+        "${redirect_status:-unknown}" "${redirect_location:-missing}" >&2
+    exit 1
+fi
+printf 'HTTP backend /login redirect: %s %s\n' "$redirect_status" "$redirect_location"
 
 docker rm -f "$container" >/dev/null
 container=

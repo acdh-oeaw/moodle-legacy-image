@@ -54,6 +54,16 @@ image:
 
 If the package is public, no pull secret is needed.
 
+Set the public Apache server name in the chart's `extraEnvVars` so Apache-generated redirects use the public HTTPS URL rather than the container's backend port. For example:
+
+```yaml
+extraEnvVars:
+  - name: APACHE_PUBLIC_SERVER_NAME
+    value: "https://teach.dariah.eu:443"
+```
+
+Apache uses this value for `ServerName`, with canonical-name handling enabled and the backend's physical port excluded from generated URLs. The default is `localhost`; the container continues listening on HTTP 8080 and HTTPS 8443.
+
 ## PHP extensions
 
 The build requires the Moodle runtime extensions `bcmath`, `curl`, `fileinfo`, `gd`, `gmp`, `intl`, `ldap`, `mbstring`, `mysqli`, `mysqlnd`, `openssl`, `PDO`, `pdo_mysql`, `pgsql`, `pcntl`, `posix`, `soap`, `xml`, `xmlrpc`, `xsl`, `zip`, and Zend OPcache. The smoke test reports optional `imap`, `sodium`, and `tidy` availability: this mpyw runtime includes `sodium`, but does not include `imap` or `tidy`. Moodle core's inbound-message tool uses a bundled Horde IMAP client, and no Moodle core `sodium_*` or PHP Tidy calls were found. An installed `auth/imap` plugin, CAS IMAP proxy, or third-party plugin that calls native `imap_*` needs `imap`; legacy HTML cleanup or conversion plugins may need `tidy`. Review the plugins and authentication methods on the existing PVC before switching.
